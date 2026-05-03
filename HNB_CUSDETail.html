@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>HNB CUSDETail</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #161d2e;
+    --card2: #1c2540;
+    --accent: #2563eb;
+    --accent2: #3b82f6;
+    --gold: #f59e0b;
+    --text: #f0f4ff;
+    --muted: #8899bb;
+    --border: rgba(59,130,246,0.18);
+    --radius: 16px;
+    --shadow: 0 4px 32px rgba(37,99,235,0.10);
+    --danger: #ef4444;
+    --success: #22c55e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  /* ── NAV ── */
+  .nav{position:fixed;top:0;left:0;right:0;z-index:999;background:rgba(10,14,26,0.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:56px;}
+  .nav-brand{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-0.5px;color:var(--text);}
+  .nav-brand span{color:var(--accent2);}
+  .nav-tabs{display:flex;gap:4px;}
+  .nav-tab{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:6px 12px;border-radius:8px;cursor:pointer;transition:all .2s;}
+  .nav-tab.active{background:var(--accent);color:#fff;}
+  /* ── PAGES ── */
+  .page{display:none;padding:72px 0 32px;min-height:100vh;}
+  .page.active{display:block;}
+  .container{max-width:480px;margin:0 auto;padding:0 16px;}
+  /* ── FORM PAGE ── */
+  .form-header{text-align:center;padding:20px 0 24px;}
+  .form-header h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+  .form-header p{color:var(--muted);font-size:13px;margin-top:4px;}
+  .section-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);margin:24px 0 12px;display:flex;align-items:center;gap:8px;}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;}
+  .field input,.field select,.field textarea{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent2);}
+  .field select option{background:var(--card);}
+  .field textarea{resize:vertical;min-height:72px;}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  /* ── PHOTO UPLOAD ── */
+  .photo-upload{width:100%;background:var(--card);border:2px dashed var(--border);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+  .photo-upload:hover,.photo-upload.has-img{border-color:var(--accent2);border-style:solid;}
+  .photo-upload input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .photo-upload .pu-icon{font-size:28px;margin-bottom:6px;}
+  .photo-upload .pu-label{font-size:12px;color:var(--muted);font-weight:500;}
+  .photo-upload .pu-preview{width:100%;max-height:140px;object-fit:contain;border-radius:8px;display:none;}
+  .photo-upload.has-img .pu-preview{display:block;}
+  .photo-upload.has-img .pu-icon,.photo-upload.has-img .pu-label{display:none;}
+  /* ── SIGNATURE ── */
+  .sig-wrap{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;}
+  .sig-canvas{width:100%;height:160px;display:block;cursor:crosshair;background:#fff;}
+  .sig-controls{display:flex;gap:8px;padding:10px;}
+  /* ── SUBMIT BTN ── */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:12px;border:none;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px;}
+  .btn-primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;box-shadow:0 4px 20px rgba(37,99,235,0.35);}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-sm{width:auto;padding:7px 14px;font-size:12px;border-radius:8px;}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--muted);}
+  .btn-danger{background:rgba(239,68,68,0.12);color:var(--danger);border:1.5px solid rgba(239,68,68,0.25);}
+  /* ── TOAST ── */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--success);color:#fff;padding:12px 24px;border-radius:50px;font-size:13px;font-weight:600;z-index:9999;transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .toast.error{background:var(--danger);}
+  /* ── CARDS PAGE ── */
+  .cards-header{display:flex;align-items:center;justify-content:space-between;padding:20px 0 16px;}
+  .cards-header h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;}
+  .search-bar{position:relative;margin-bottom:20px;}
+  .search-bar input{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:11px 14px 11px 40px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;}
+  .search-bar .s-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px;}
+  .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .profile-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all .22s;position:relative;overflow:hidden;}
+  .profile-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--gold));}
+  .profile-card:active{transform:scale(.97);}
+  .pc-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--gold));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:#fff;margin-bottom:10px;overflow:hidden;}
+  .pc-avatar img{width:100%;height:100%;object-fit:cover;}
+  .pc-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;line-height:1.3;word-break:break-word;}
+  .pc-policy{font-size:11px;color:var(--accent2);font-weight:600;margin-top:3px;}
+  .pc-phone{font-size:11px;color:var(--muted);margin-top:2px;}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--muted);}
+  .empty-state .e-icon{font-size:48px;margin-bottom:12px;}
+  .empty-state p{font-size:14px;}
+  /* ── DETAIL MODAL ── */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;display:none;align-items:flex-end;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding:0 0 40px;}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:4px;margin:12px auto;}
+  .modal-header{display:flex;align-items:center;gap:14px;padding:12px 20px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1;}
+  .modal-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--gold));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff;flex-shrink:0;overflow:hidden;}
+  .modal-avatar img{width:100%;height:100%;object-fit:cover;}
+  .modal-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;}
+  .modal-sub{font-size:12px;color:var(--accent2);font-weight:600;}
+  .modal-close{margin-left:auto;background:var(--card);border:none;color:var(--muted);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;}
+  .detail-section{padding:16px 20px 0;}
+  .detail-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--accent2);margin-bottom:10px;}
+  .detail-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+  .detail-label{font-size:12px;color:var(--muted);font-weight:500;flex-shrink:0;margin-right:12px;}
+  .detail-value{font-size:13px;font-weight:600;text-align:right;word-break:break-word;}
+  .photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+  .photo-thumb{border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--border);aspect-ratio:4/3;position:relative;}
+  .photo-thumb img{width:100%;height:100%;object-fit:cover;}
+  .photo-thumb-label{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.65);font-size:10px;font-weight:600;color:#fff;padding:4px 6px;text-align:center;}
+  .sig-display{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--border);}
+  .sig-display img{width:100%;max-height:120px;object-fit:contain;background:#fff;}
+  .modal-actions{padding:20px 20px 0;display:flex;gap:10px;}
+  /* ── SYNC STATUS ── */
+  .sync-bar{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:12px;}
+  .sync-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .sync-dot.ok{background:var(--success);}
+  .sync-dot.err{background:var(--danger);}
+  .sync-dot.loading{background:var(--gold);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+  /* ── BADGE ── */
+  .badge{display:inline-block;background:rgba(37,99,235,0.15);color:var(--accent2);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;}
+  .count-badge{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">HNB <span>CUSDETail</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('form')">&#43; Add</button>
+    <button class="nav-tab" onclick="showPage('cards')">Cards <span id="countBadge" class="count-badge">0</span></button>
+  </div>
+</nav>
+
+<!-- FORM PAGE -->
+<div class="page active" id="page-form">
+<div class="container">
+  <div class="form-header">
+    <h1>New Customer Profile</h1>
+    <p>Fill all details to create a profile card</p>
+  </div>
+
+  <!-- SYNC STATUS -->
+  <div class="sync-bar" id="syncBar">
+    <div class="sync-dot loading" id="syncDot"></div>
+    <span id="syncMsg">Connecting to Google Sheets…</span>
+  </div>
+
+  <!-- PERSONAL INFO -->
+  <div class="section-title">Personal Information</div>
+  <div class="field"><label>Full Name *</label><input type="text" id="f_fullname" placeholder="Enter full name"/></div>
+  <div class="field"><label>Address *</label><textarea id="f_address" placeholder="Full address…"></textarea></div>
+  <div class="field-row">
+    <div class="field"><label>Phone Number *</label><input type="tel" id="f_phone" placeholder="+94…"/></div>
+    <div class="field"><label>Mobile Number</label><input type="tel" id="f_mobile" placeholder="+94…"/></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Birthday *</label><input type="date" id="f_birthday"/></div>
+    <div class="field"><label>National ID *</label><input type="text" id="f_nid" placeholder="NIC number"/></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Height (cm)</label><input type="number" id="f_height" placeholder="170"/></div>
+    <div class="field"><label>Weight (kg)</label><input type="number" id="f_weight" placeholder="65"/></div>
+  </div>
+
+  <!-- POLICY INFO -->
+  <div class="section-title">Policy Details</div>
+  <div class="field"><label>Policy Number *</label><input type="text" id="f_policy" placeholder="HNB-XXXX-XXXX"/></div>
+  <div class="field"><label>Policy Date *</label><input type="date" id="f_policydate"/></div>
+
+  <!-- FAMILY INFO -->
+  <div class="section-title">Family Information</div>
+  <div class="field-row">
+    <div class="field"><label>Mother Age</label><input type="number" id="f_mage" placeholder="Age"/></div>
+    <div class="field"><label>Mother Status</label>
+      <select id="f_mstatus"><option value="">Select</option><option>Alive</option><option>Deceased</option></select>
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Father Age</label><input type="number" id="f_fage" placeholder="Age"/></div>
+    <div class="field"><label>Father Status</label>
+      <select id="f_fstatus"><option value="">Select</option><option>Alive</option><option>Deceased</option></select>
+    </div>
+  </div>
+
+  <!-- PHOTO DOCUMENTS -->
+  <div class="section-title">Identity Documents</div>
+  <div class="field">
+    <label>ID / Driving Licence – Side 1</label>
+    <div class="photo-upload" id="pu_id1">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'id1','pu_id1')"/>
+      <div class="pu-icon">🪪</div>
+      <div class="pu-label">Tap to upload front side</div>
+      <img class="pu-preview" id="prev_id1"/>
+    </div>
+  </div>
+  <div class="field">
+    <label>ID / Driving Licence – Side 2</label>
+    <div class="photo-upload" id="pu_id2">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'id2','pu_id2')"/>
+      <div class="pu-icon">🪪</div>
+      <div class="pu-label">Tap to upload back side</div>
+      <img class="pu-preview" id="prev_id2"/>
+    </div>
+  </div>
+
+  <div class="section-title">Mobile Number Verification</div>
+  <div class="field">
+    <label>Verification Photo 1</label>
+    <div class="photo-upload" id="pu_mob1">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'mob1','pu_mob1')"/>
+      <div class="pu-icon">📱</div>
+      <div class="pu-label">Tap to upload</div>
+      <img class="pu-preview" id="prev_mob1"/>
+    </div>
+  </div>
+  <div class="field">
+    <label>Verification Photo 2</label>
+    <div class="photo-upload" id="pu_mob2">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'mob2','pu_mob2')"/>
+      <div class="pu-icon">📱</div>
+      <div class="pu-label">Tap to upload</div>
+      <img class="pu-preview" id="prev_mob2"/>
+    </div>
+  </div>
+  <div class="field">
+    <label>Verification Form Photo</label>
+    <div class="photo-upload" id="pu_mobform">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'mobform','pu_mobform')"/>
+      <div class="pu-icon">📋</div>
+      <div class="pu-label">Tap to upload form</div>
+      <img class="pu-preview" id="prev_mobform"/>
+    </div>
+  </div>
+
+  <div class="section-title">Signature Documents</div>
+  <div class="field">
+    <label>Signature Form Photo</label>
+    <div class="photo-upload" id="pu_sigform">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'sigform','pu_sigform')"/>
+      <div class="pu-icon">✍️</div>
+      <div class="pu-label">Tap to upload signed form</div>
+      <img class="pu-preview" id="prev_sigform"/>
+    </div>
+  </div>
+  <div class="field">
+    <label>Digital Signature Photo</label>
+    <div class="photo-upload" id="pu_digsig">
+      <input type="file" accept="image/*" onchange="handlePhoto(this,'digsig','pu_digsig')"/>
+      <div class="pu-icon">🖊️</div>
+      <div class="pu-label">Tap to upload digital signature</div>
+      <img class="pu-preview" id="prev_digsig"/>
+    </div>
+  </div>
+
+  <!-- DRAW SIGNATURE -->
+  <div class="section-title">Draw Signature</div>
+  <div class="field">
+    <label>Draw Your Signature Below</label>
+    <div class="sig-wrap">
+      <canvas class="sig-canvas" id="sigCanvas" width="440" height="160"></canvas>
+    </div>
+    <div class="sig-controls">
+      <button class="btn btn-sm btn-outline" onclick="clearSig()">Clear</button>
+      <button class="btn btn-sm btn-primary" onclick="saveSig()">Save Signature</button>
+      <span id="sigStatus" style="font-size:12px;color:var(--muted);align-self:center;margin-left:4px;"></span>
+    </div>
+  </div>
+
+  <br/>
+  <button class="btn btn-primary" onclick="submitForm()">
+    <span>💾</span> Save Profile
+  </button>
+  <br/><br/>
+</div>
+</div>
+
+<!-- CARDS PAGE -->
+<div class="page" id="page-cards">
+<div class="container">
+  <div class="cards-header">
+    <h2>Customer Profiles</h2>
+    <span id="totalCount" class="badge">0 records</span>
+  </div>
+  <div class="search-bar">
+    <span class="s-icon">🔍</span>
+    <input type="text" placeholder="Search by name or policy…" oninput="filterCards(this.value)"/>
+  </div>
+  <div class="card-grid" id="cardGrid"></div>
+  <div class="empty-state" id="emptyState">
+    <div class="e-icon">📂</div>
+    <p>No profiles yet.<br/>Add your first customer!</p>
+  </div>
+</div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+<div class="modal" id="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-header">
+    <div class="modal-avatar" id="m_avatar"></div>
+    <div>
+      <div class="modal-name" id="m_name"></div>
+      <div class="modal-sub" id="m_policy"></div>
+    </div>
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+  </div>
+  <div id="modalBody"></div>
+  <div class="modal-actions">
+    <button class="btn btn-primary btn-sm" onclick="downloadPhotos()" style="flex:1;">⬇️ Download Photos (ZIP)</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteProfile()" style="flex:1;">🗑 Delete</button>
+  </div>
+</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ───── CONFIG ─────
+// Paste your Google Apps Script Web App URL here:
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycby4KtvEuz1Qbyoz-fh575ZV0b6N_aLRCAY59ZW0i79Ylq8cCl6sbhzMYtlRhaqBwfWRtw/exec';
+
+// ───── STATE ─────
+let profiles = JSON.parse(localStorage.getItem('hnb_profiles') || '[]');
+let photos = {};
+let drawnSig = null;
+let currentProfile = null;
+let sheetConnected = false;
+
+// ───── INIT ─────
+document.addEventListener('DOMContentLoaded', () => {
+  initSigCanvas();
+  checkSheetConnection();
+  renderCards();
+  updateCount();
+});
+
+// ───────────────────────────────────────────────
+// CORS FIX EXPLANATION:
+// Google Apps Script blocks CORS on opaque (no-cors) GET requests.
+// The ONLY reliable pattern is:
+//   GET  → fetch normally (Apps Script doGet must set CORS headers)
+//   POST → send as GET with encoded payload (avoids preflight entirely)
+//          OR use fetch with mode:'no-cors' + text/plain body (no JSON header)
+// We use: GET for reading, GET-with-params for writing (safest, no preflight)
+// ───────────────────────────────────────────────
+
+// ───── SHEET CONNECTION CHECK ─────
+async function checkSheetConnection() {
+  if (!SHEET_URL || SHEET_URL.includes('YOUR_SCRIPT')) {
+    setSyncStatus('error', '⚠️ No Google Sheet configured – saving locally only');
+    return;
+  }
+  setSyncStatus('loading', 'Connecting to Google Sheets…');
+  try {
+    // Use GET with action=ping — no preflight, Apps Script handles CORS in doGet
+    const r = await fetch(SHEET_URL + '?action=ping', {
+      method: 'GET',
+      redirect: 'follow'
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const text = await r.text();
+    if (text.includes('ok') || text.includes('pong')) {
+      setSyncStatus('ok', '✅ Google Sheets connected & syncing');
+      sheetConnected = true;
+      await loadFromSheet();
+    } else {
+      throw new Error('Unexpected response: ' + text.substring(0,40));
+    }
+  } catch(e) {
+    console.warn('Sheet connect error:', e.message);
+    setSyncStatus('error', '❌ CORS/Auth error – check Apps Script deploy settings');
+  }
+}
+
+function setSyncStatus(type, msg) {
+  const dot = document.getElementById('syncDot');
+  const msgEl = document.getElementById('syncMsg');
+  dot.className = 'sync-dot ' + type;
+  msgEl.textContent = msg;
+}
+
+// ───── SHEET: LOAD DATA ─────
+async function loadFromSheet() {
+  try {
+    const r = await fetch(SHEET_URL + '?action=get', { method:'GET', redirect:'follow' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (data && Array.isArray(data.profiles)) {
+      // Merge: add any sheet profiles not already stored locally
+      const merged = [...profiles];
+      data.profiles.forEach(sp => {
+        if (sp.id && !merged.find(lp => lp.id === sp.id)) merged.push(sp);
+      });
+      profiles = merged;
+      localStorage.setItem('hnb_profiles', JSON.stringify(profiles));
+      renderCards();
+      updateCount();
+      setSyncStatus('ok', '✅ Synced ' + data.profiles.length + ' records from Sheet');
+    }
+  } catch(e) {
+    console.warn('Sheet load error:', e.message);
+  }
+}
+
+// ───── SHEET: SAVE ROW ─────
+// KEY FIX: We POST using fetch with mode:'no-cors' and Content-Type:'text/plain'
+// This avoids the CORS preflight (OPTIONS request) that causes 403.
+// The Apps Script doPost reads e.postData.contents as plain text and parses JSON itself.
+async function saveToSheet(profile) {
+  if (!sheetConnected) return;
+
+  // Strip base64 photos — too large for Sheets; store placeholder text
+  const textData = {};
+  const PHOTO_KEYS = ['id1','id2','mob1','mob2','mobform','sigform','digsig','signature'];
+  Object.keys(profile).forEach(k => {
+    textData[k] = PHOTO_KEYS.includes(k)
+      ? (profile[k] ? '[PHOTO_STORED_LOCALLY]' : '')
+      : (profile[k] || '');
+  });
+
+  try {
+    // Send as text/plain → no preflight → no CORS block
+    await fetch(SHEET_URL, {
+      method: 'POST',
+      mode: 'no-cors',          // We can't read the response but POST goes through
+      headers: { 'Content-Type': 'text/plain' },  // MUST be text/plain, NOT application/json
+      body: JSON.stringify({ action: 'add', data: textData })
+    });
+    console.log('✅ Saved to Sheet (no-cors POST sent)');
+  } catch(e) {
+    console.warn('Sheet save error:', e.message);
+  }
+}
+
+// ───── SHEET: DELETE ROW ─────
+async function deleteFromSheet(profileId) {
+  if (!sheetConnected) return;
+  try {
+    await fetch(SHEET_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'delete', id: profileId })
+    });
+  } catch(e) { console.warn('Sheet delete error:', e); }
+}
+
+// ───── NAV ─────
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.target.classList.add('active');
+  if (page === 'cards') renderCards();
+}
+
+// ───── PHOTO HANDLER ─────
+function handlePhoto(input, key, wrapId) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photos[key] = e.target.result;
+    const prev = document.getElementById('prev_' + key);
+    prev.src = e.target.result;
+    document.getElementById(wrapId).classList.add('has-img');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ───── SIGNATURE CANVAS ─────
+function initSigCanvas() {
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    if (e.touches) {
+      return { x: (e.touches[0].clientX - rect.left) * scaleX, y: (e.touches[0].clientY - rect.top) * scaleY };
+    }
+    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  }
+  ctx.strokeStyle = '#1d4ed8';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  canvas.addEventListener('mousedown', e => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+  canvas.addEventListener('mousemove', e => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, {passive:false});
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, {passive:false});
+  canvas.addEventListener('touchend', () => drawing = false);
+}
+function clearSig() {
+  const canvas = document.getElementById('sigCanvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  drawnSig = null;
+  document.getElementById('sigStatus').textContent = '';
+}
+function saveSig() {
+  const canvas = document.getElementById('sigCanvas');
+  drawnSig = canvas.toDataURL('image/png');
+  document.getElementById('sigStatus').textContent = '✓ Saved';
+}
+
+// ───── SUBMIT FORM ─────
+function submitForm() {
+  const get = id => document.getElementById(id)?.value?.trim() || '';
+  const required = { 'f_fullname': 'Full Name', 'f_address': 'Address', 'f_phone': 'Phone', 'f_birthday': 'Birthday', 'f_nid': 'National ID', 'f_policy': 'Policy Number', 'f_policydate': 'Policy Date' };
+  for (const [id, label] of Object.entries(required)) {
+    if (!get(id)) { showToast('⚠️ ' + label + ' is required', true); return; }
+  }
+  const profile = {
+    id: 'hnb_' + Date.now(),
+    createdAt: new Date().toISOString(),
+    fullname: get('f_fullname'),
+    address: get('f_address'),
+    phone: get('f_phone'),
+    mobile: get('f_mobile'),
+    birthday: get('f_birthday'),
+    nid: get('f_nid'),
+    height: get('f_height'),
+    weight: get('f_weight'),
+    policy: get('f_policy'),
+    policydate: get('f_policydate'),
+    mage: get('f_mage'),
+    mstatus: get('f_mstatus'),
+    fage: get('f_fage'),
+    fstatus: get('f_fstatus'),
+    id1: photos['id1'] || '',
+    id2: photos['id2'] || '',
+    mob1: photos['mob1'] || '',
+    mob2: photos['mob2'] || '',
+    mobform: photos['mobform'] || '',
+    sigform: photos['sigform'] || '',
+    digsig: photos['digsig'] || '',
+    signature: drawnSig || ''
+  };
+  profiles.push(profile);
+  localStorage.setItem('hnb_profiles', JSON.stringify(profiles));
+  saveToSheet(profile);
+  resetForm();
+  renderCards();
+  updateCount();
+  showToast('✅ Profile saved successfully!');
+}
+
+function resetForm() {
+  ['f_fullname','f_address','f_phone','f_mobile','f_birthday','f_nid','f_height','f_weight','f_policy','f_policydate','f_mage','f_mstatus','f_fage','f_fstatus'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  photos = {};
+  drawnSig = null;
+  ['id1','id2','mob1','mob2','mobform','sigform','digsig'].forEach(k => {
+    const prev = document.getElementById('prev_' + k);
+    if (prev) prev.src = '';
+    const wrap = document.getElementById('pu_' + k);
+    if (wrap) wrap.classList.remove('has-img');
+  });
+  clearSig();
+  document.getElementById('sigStatus').textContent = '';
+}
+
+// ───── CARDS ─────
+function renderCards(filter = '') {
+  const grid = document.getElementById('cardGrid');
+  const empty = document.getElementById('emptyState');
+  let list = profiles;
+  if (filter) {
+    const q = filter.toLowerCase();
+    list = profiles.filter(p => p.fullname.toLowerCase().includes(q) || p.policy.toLowerCase().includes(q));
+  }
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = list.map(p => {
+    const initials = p.fullname.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    const avatarContent = p.id1 ? `<img src="${p.id1}" alt="id"/>` : initials;
+    return `<div class="profile-card" onclick="openModal('${p.id}')">
+      <div class="pc-avatar">${avatarContent}</div>
+      <div class="pc-name">${p.fullname}</div>
+      <div class="pc-policy">${p.policy || '—'}</div>
+      <div class="pc-phone">${p.phone || ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterCards(q) { renderCards(q); }
+function updateCount() {
+  const n = profiles.length;
+  document.getElementById('countBadge').textContent = n;
+  document.getElementById('totalCount').textContent = n + ' record' + (n !== 1 ? 's' : '');
+}
+
+// ───── MODAL ─────
+function openModal(id) {
+  currentProfile = profiles.find(p => p.id === id);
+  if (!currentProfile) return;
+  const p = currentProfile;
+  const initials = p.fullname.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+  const avatarEl = document.getElementById('m_avatar');
+  avatarEl.innerHTML = p.id1 ? `<img src="${p.id1}" alt="id"/>` : initials;
+  document.getElementById('m_name').textContent = p.fullname;
+  document.getElementById('m_policy').textContent = 'Policy: ' + (p.policy || '—');
+
+  const rows = (fields) => fields.map(([label, val]) => val ? `<div class="detail-row"><span class="detail-label">${label}</span><span class="detail-value">${val}</span></div>` : '').join('');
+  const photoGrid = (items) => `<div class="photo-grid">${items.map(([label, src]) => src ? `<div class="photo-thumb"><img src="${src}" alt="${label}"/><div class="photo-thumb-label">${label}</div></div>` : '').join('')}</div>`;
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-section">
+      <div class="detail-section-title">Personal Info</div>
+      ${rows([
+        ['Full Name', p.fullname],
+        ['Address', p.address],
+        ['Phone', p.phone],
+        ['Mobile', p.mobile],
+        ['Birthday', p.birthday],
+        ['National ID', p.nid],
+        ['Height', p.height ? p.height + ' cm' : ''],
+        ['Weight', p.weight ? p.weight + ' kg' : ''],
+      ])}
+    </div>
+    <div class="detail-section" style="margin-top:12px;">
+      <div class="detail-section-title">Policy</div>
+      ${rows([
+        ['Policy No.', p.policy],
+        ['Policy Date', p.policydate],
+      ])}
+    </div>
+    <div class="detail-section" style="margin-top:12px;">
+      <div class="detail-section-title">Family</div>
+      ${rows([
+        ['Mother Age', p.mage],
+        ['Mother Status', p.mstatus],
+        ['Father Age', p.fage],
+        ['Father Status', p.fstatus],
+      ])}
+    </div>
+    <div class="detail-section" style="margin-top:12px;">
+      <div class="detail-section-title">ID Documents</div>
+      ${photoGrid([
+        ['ID Front', p.id1],
+        ['ID Back', p.id2],
+      ])}
+    </div>
+    <div class="detail-section" style="margin-top:12px;">
+      <div class="detail-section-title">Mobile Verification</div>
+      ${photoGrid([
+        ['Verification 1', p.mob1],
+        ['Verification 2', p.mob2],
+        ['Form Photo', p.mobform],
+      ])}
+    </div>
+    <div class="detail-section" style="margin-top:12px;">
+      <div class="detail-section-title">Signatures</div>
+      ${photoGrid([
+        ['Signed Form', p.sigform],
+        ['Digital Sig', p.digsig],
+      ])}
+      ${p.signature ? `<div style="margin-top:10px;"><div class="sig-display"><img src="${p.signature}" alt="drawn signature"/></div><div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">Drawn Signature</div></div>` : ''}
+    </div>
+    <div class="detail-section" style="margin-top:12px;">
+      <div class="detail-row"><span class="detail-label">Created</span><span class="detail-value" style="font-size:11px;color:var(--muted);">${new Date(p.createdAt).toLocaleString()}</span></div>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) { if (e.target === document.getElementById('modalOverlay')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modalOverlay').classList.remove('open'); currentProfile = null; }
+
+// ───── DOWNLOAD PHOTOS AS ZIP ─────
+async function downloadPhotos() {
+  if (!currentProfile) return;
+  const p = currentProfile;
+  const photoFields = [
+    ['ID_Front.jpg', p.id1],
+    ['ID_Back.jpg', p.id2],
+    ['Mobile_Verification_1.jpg', p.mob1],
+    ['Mobile_Verification_2.jpg', p.mob2],
+    ['Mobile_Verification_Form.jpg', p.mobform],
+    ['Signature_Form.jpg', p.sigform],
+    ['Digital_Signature.jpg', p.digsig],
+    ['Drawn_Signature.png', p.signature],
+  ].filter(([, d]) => d);
+
+  if (photoFields.length === 0) { showToast('No photos to download', true); return; }
+  showToast('⏳ Preparing ZIP…');
+  const zip = new JSZip();
+  const folder = zip.folder(p.fullname.replace(/\s+/g,'_') + '_docs');
+  photoFields.forEach(([name, dataUrl]) => {
+    const base64 = dataUrl.split(',')[1];
+    folder.file(name, base64, { base64: true });
+  });
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = p.fullname.replace(/\s+/g,'_') + '_HNB_docs.zip';
+  a.click();
+  showToast('✅ ZIP downloaded!');
+}
+
+// ───── DELETE ─────
+function deleteProfile() {
+  if (!currentProfile) return;
+  if (!confirm('Delete this profile? This cannot be undone.')) return;
+  const deletedId = currentProfile.id;
+  profiles = profiles.filter(p => p.id !== deletedId);
+  localStorage.setItem('hnb_profiles', JSON.stringify(profiles));
+  deleteFromSheet(deletedId);
+  closeModalDirect();
+  renderCards();
+  updateCount();
+  showToast('🗑 Profile deleted');
+}
+
+// ───── TOAST ─────
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '') + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+
+<!--
+════════════════════════════════════════════════════════════════
+  GOOGLE APPS SCRIPT — COPY THIS ENTIRE BLOCK INTO APPS SCRIPT
+  (Extensions › Apps Script in your Google Sheet)
+════════════════════════════════════════════════════════════════
+
+// ── REQUIRED: This header function adds CORS headers to ALL responses ──
+function setCORSHeaders(output) {
+  return output
+    .setHeader('Access-Control-Allow-Origin', '*')
+    .setHeader('Access-Control-Allow-Methods', 'GET, POST')
+    .setHeader('Access-Control-Allow-Headers', 'Content-Type');
+}
+
+// ── COLUMNS in your Sheet (Row 1 must be these exact headers) ──
+const COLUMNS = [
+  'id','createdAt','fullname','address','phone','mobile',
+  'birthday','nid','height','weight','policy','policydate',
+  'mage','mstatus','fage','fstatus',
+  'id1','id2','mob1','mob2','mobform','sigform','digsig','signature'
+];
+
+// ── doGet: handles ping + reading all profiles ──
+function doGet(e) {
+  const action = (e.parameter && e.parameter.action) || 'get';
+
+  if (action === 'ping') {
+    return setCORSHeaders(
+      ContentService.createTextOutput(JSON.stringify({status:'ok',pong:true}))
+        .setMimeType(ContentService.MimeType.JSON)
+    );
+  }
+
+  if (action === 'get') {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      return setCORSHeaders(
+        ContentService.createTextOutput(JSON.stringify({profiles:[]}))
+          .setMimeType(ContentService.MimeType.JSON)
+      );
+    }
+    const rows = sheet.getRange(2, 1, lastRow - 1, COLUMNS.length).getValues();
+    const profiles = rows
+      .filter(row => row[0]) // skip empty rows
+      .map(row => {
+        const obj = {};
+        COLUMNS.forEach((col, i) => { obj[col] = row[i] || ''; });
+        return obj;
+      });
+    return setCORSHeaders(
+      ContentService.createTextOutput(JSON.stringify({profiles}))
+        .setMimeType(ContentService.MimeType.JSON)
+    );
+  }
+
+  return setCORSHeaders(
+    ContentService.createTextOutput(JSON.stringify({error:'Unknown action'}))
+      .setMimeType(ContentService.MimeType.JSON)
+  );
+}
+
+// ── doPost: handles add + delete ──
+// Note: Content-Type is sent as text/plain from the app to avoid CORS preflight.
+// Apps Script receives it fine and we JSON.parse manually.
+function doPost(e) {
+  let body;
+  try {
+    body = JSON.parse(e.postData.contents);
+  } catch(err) {
+    return setCORSHeaders(
+      ContentService.createTextOutput(JSON.stringify({error:'Invalid JSON'}))
+        .setMimeType(ContentService.MimeType.JSON)
+    );
+  }
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+
+  if (body.action === 'add' && body.data) {
+    const row = COLUMNS.map(col => body.data[col] || '');
+    sheet.appendRow(row);
+    return setCORSHeaders(
+      ContentService.createTextOutput(JSON.stringify({status:'added'}))
+        .setMimeType(ContentService.MimeType.JSON)
+    );
+  }
+
+  if (body.action === 'delete' && body.id) {
+    const lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat();
+      const rowIndex = ids.indexOf(body.id);
+      if (rowIndex !== -1) {
+        sheet.deleteRow(rowIndex + 2); // +2: 1-indexed + header row
+      }
+    }
+    return setCORSHeaders(
+      ContentService.createTextOutput(JSON.stringify({status:'deleted'}))
+        .setMimeType(ContentService.MimeType.JSON)
+    );
+  }
+
+  return setCORSHeaders(
+    ContentService.createTextOutput(JSON.stringify({error:'Unknown action'}))
+      .setMimeType(ContentService.MimeType.JSON)
+  );
+}
+
+// ── doOptions: required for CORS preflight requests ──
+function doOptions(e) {
+  return setCORSHeaders(ContentService.createTextOutput(''));
+}
+
+════════════════════════════════════════════════════════════════
+  DEPLOYMENT STEPS (critical — must follow exactly):
+════════════════════════════════════════════════════════════════
+
+1. Open your Google Sheet
+2. Click Extensions › Apps Script
+3. DELETE all existing code in the editor
+4. PASTE the entire code block above
+5. Click Save (💾)
+6. Click Deploy › New deployment
+7. Click the gear ⚙ next to "Type" → select "Web app"
+8. Set:
+     Description:     HNB CUSDETail API
+     Execute as:      Me
+     Who has access:  Anyone  ← THIS IS CRITICAL (not "Anyone with Google account")
+9. Click Deploy
+10. Copy the Web app URL (looks like: https://script.google.com/macros/s/ABC.../exec)
+11. Paste it as SHEET_URL at the top of this HTML file (line ~330)
+12. Save the HTML file and reload it in your browser
+
+⚠️  IMPORTANT: Every time you edit the Apps Script code, you must
+    create a NEW deployment (not update existing). Otherwise old
+    cached code runs and CORS headers won't apply.
+
+⚠️  If you get 403: Go to the deployed URL directly in your browser.
+    If it asks for Google login, your access setting is wrong —
+    it MUST be "Anyone" (anonymous), not "Anyone with Google account".
+
+════════════════════════════════════════════════════════════════
+-->
+</body>
+</html>
